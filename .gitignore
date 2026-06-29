@@ -10,6 +10,8 @@
 .cxx
 local.properties
 .env
+keystore.properties
+release.keystore
 *.apk
 *.ap_
 *.aab
