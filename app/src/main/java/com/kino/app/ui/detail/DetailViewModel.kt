@@ -88,7 +88,11 @@ class DetailViewModel @Inject constructor(
                 val episodes = catalogRepository.getSeasonEpisodes(mediaId, seasonNumber)
                 _uiState.update {
                     if (it.selectedSeason != seasonNumber) it
-                    else it.copy(episodes = episodes, episodesLoading = false)
+                    else it.copy(
+                        episodes = episodes,
+                        episodesLoading = false,
+                        selectedEpisode = episodes.firstOrNull()?.episodeNumber
+                    )
                 }
             } catch (_: Exception) {
                 _uiState.update {
@@ -100,11 +104,38 @@ class DetailViewModel @Inject constructor(
     }
 
     fun selectEpisode(episodeNumber: Int) {
-        _uiState.update {
-            it.copy(
-                selectedEpisode = if (it.selectedEpisode == episodeNumber) null else episodeNumber
-            )
-        }
+        _uiState.update { it.copy(selectedEpisode = episodeNumber) }
+    }
+
+    fun previousSeason() {
+        val detail = _uiState.value.detail ?: return
+        val current = _uiState.value.selectedSeason ?: return
+        val seasons = detail.seasons.map { it.seasonNumber }.sorted()
+        val index = seasons.indexOf(current)
+        if (index > 0) selectSeason(seasons[index - 1])
+    }
+
+    fun nextSeason() {
+        val detail = _uiState.value.detail ?: return
+        val current = _uiState.value.selectedSeason ?: return
+        val seasons = detail.seasons.map { it.seasonNumber }.sorted()
+        val index = seasons.indexOf(current)
+        if (index >= 0 && index < seasons.lastIndex) selectSeason(seasons[index + 1])
+    }
+
+    fun canGoToPreviousSeason(): Boolean {
+        val detail = _uiState.value.detail ?: return false
+        val current = _uiState.value.selectedSeason ?: return false
+        val seasons = detail.seasons.map { it.seasonNumber }.sorted()
+        return seasons.indexOf(current) > 0
+    }
+
+    fun canGoToNextSeason(): Boolean {
+        val detail = _uiState.value.detail ?: return false
+        val current = _uiState.value.selectedSeason ?: return false
+        val seasons = detail.seasons.map { it.seasonNumber }.sorted()
+        val index = seasons.indexOf(current)
+        return index >= 0 && index < seasons.lastIndex
     }
 
     fun toggleWatchlist() {
