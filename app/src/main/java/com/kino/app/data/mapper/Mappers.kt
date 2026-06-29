@@ -7,6 +7,8 @@ import com.kino.app.data.remote.dto.TmdbGenreDto
 import com.kino.app.data.remote.dto.TmdbMediaDto
 import com.kino.app.data.remote.dto.TmdbMovieDetailDto
 import com.kino.app.data.remote.dto.TmdbTvDetailDto
+import com.kino.app.data.remote.dto.TmdbVideoDto
+import com.kino.app.data.remote.dto.TmdbVideosResponseDto
 import com.kino.app.domain.model.CastMember
 import com.kino.app.domain.model.Genre
 import com.kino.app.domain.model.MediaDetail
@@ -38,6 +40,19 @@ fun TmdbCastDto.toCastMember() = CastMember(
     profilePath = profilePath
 )
 
+fun TmdbVideosResponseDto?.pickTrailerYouTubeKey(): String? {
+    val youtubeVideos = this?.results.orEmpty()
+        .filter { it.site.equals("YouTube", ignoreCase = true) }
+    if (youtubeVideos.isEmpty()) return null
+
+    val trailers = youtubeVideos.filter { it.type.equals("Trailer", ignoreCase = true) }
+    val pool = trailers.ifEmpty { youtubeVideos }
+    return pool.sortedWith(
+        compareByDescending<TmdbVideoDto> { it.official }
+            .thenByDescending { it.size ?: 0 }
+    ).firstOrNull()?.key
+}
+
 fun TmdbMovieDetailDto.toMediaDetail(ratings: Ratings) = MediaDetail(
     id = id,
     mediaType = MediaType.MOVIE,
@@ -50,7 +65,8 @@ fun TmdbMovieDetailDto.toMediaDetail(ratings: Ratings) = MediaDetail(
     genres = genres.map { it.name },
     cast = credits?.cast?.take(20)?.map { it.toCastMember() }.orEmpty(),
     ratings = ratings.copy(tmdb = voteAverage),
-    imdbId = externalIds?.imdbId
+    imdbId = externalIds?.imdbId,
+    trailerYouTubeKey = videos.pickTrailerYouTubeKey()
 )
 
 fun TmdbTvDetailDto.toMediaDetail(ratings: Ratings) = MediaDetail(
@@ -77,7 +93,8 @@ fun TmdbTvDetailDto.toMediaDetail(ratings: Ratings) = MediaDetail(
                 name = it.name ?: "Season ${it.seasonNumber}",
                 episodeCount = it.episodeCount
             )
-        }
+        },
+    trailerYouTubeKey = videos.pickTrailerYouTubeKey()
 )
 
 fun com.kino.app.data.remote.dto.TmdbEpisodeDto.toEpisodeDetail() =
