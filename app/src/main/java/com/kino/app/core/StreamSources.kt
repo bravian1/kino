@@ -9,6 +9,24 @@ data class StreamSource(
 )
 
 object StreamSources {
+    private fun withParams(base: String, params: Map<String, String>): String {
+        if (params.isEmpty()) return base
+        val separator = if (base.contains('?')) '&' else '?'
+        return base + separator + params.entries.joinToString("&") { "${it.key}=${it.value}" }
+    }
+
+    /** VidZee-style params (Nova / default provider). */
+    private val vidzeeParams = mapOf("autoplay" to "1", "sub" to "en")
+
+    /** VidCore-style params (Kiwi). */
+    private val vidcoreParams = mapOf("autoPlay" to "true", "sub" to "en")
+
+    /** VidSrc-style params. */
+    private val vidsrcParams = mapOf("autoplay" to "1", "ds_lang" to "en")
+
+    /** VidFast already sets autoPlay in the path; append subtitle lang. */
+    private val vidfastExtra = mapOf("sub" to "en")
+
     val VIDNEST = StreamSource(
         id = "vidnest",
         displayName = "VidNest",
@@ -20,9 +38,14 @@ object StreamSources {
     val VIDCORE = StreamSource(
         id = "vidcore",
         displayName = "VidCore",
-        movieUrl = { id -> "https://www.vidcore.org/embed/movie/$id" },
+        movieUrl = { id ->
+            withParams("https://www.vidcore.org/embed/movie/$id", vidcoreParams)
+        },
         tvUrl = { id, season, episode ->
-            "https://www.vidcore.org/embed/tv/$id/$season/$episode"
+            withParams(
+                "https://www.vidcore.org/embed/tv/$id/$season/$episode",
+                vidcoreParams
+            )
         },
         allowedHosts = hosts("vidcore.org", "vidcore.net", "vidcore.created.app")
     )
@@ -57,12 +80,18 @@ object StreamSources {
         allowedHosts = hosts("111movies.net", "111movies.com")
     )
 
+    /** Codename "Nova" — default provider. Supports ?autoplay=1&sub=en */
     val VIDZEE = StreamSource(
         id = "vidzee",
         displayName = "VidZee",
-        movieUrl = { id -> "https://player.vidzee.wtf/embed/movie/$id" },
+        movieUrl = { id ->
+            withParams("https://player.vidzee.wtf/embed/movie/$id", vidzeeParams)
+        },
         tvUrl = { id, season, episode ->
-            "https://player.vidzee.wtf/embed/tv/$id/$season/$episode"
+            withParams(
+                "https://player.vidzee.wtf/embed/tv/$id/$season/$episode",
+                vidzeeParams
+            )
         },
         allowedHosts = hosts("player.vidzee.wtf", "vidzee.wtf")
     )
@@ -70,9 +99,14 @@ object StreamSources {
     val VIDZEE_V2 = StreamSource(
         id = "vidzee_v2",
         displayName = "VidZee V2",
-        movieUrl = { id -> "https://player.vidzee.wtf/v2/embed/movie/$id" },
+        movieUrl = { id ->
+            withParams("https://player.vidzee.wtf/v2/embed/movie/$id", vidzeeParams)
+        },
         tvUrl = { id, season, episode ->
-            "https://player.vidzee.wtf/v2/embed/tv/$id/$season/$episode"
+            withParams(
+                "https://player.vidzee.wtf/v2/embed/tv/$id/$season/$episode",
+                vidzeeParams
+            )
         },
         allowedHosts = hosts("player.vidzee.wtf", "vidzee.wtf")
     )
@@ -80,9 +114,14 @@ object StreamSources {
     val VIDEASY = StreamSource(
         id = "videasy",
         displayName = "Videasy",
-        movieUrl = { id -> "https://player.videasy.net/movie/$id" },
+        movieUrl = { id ->
+            withParams("https://player.videasy.net/movie/$id", vidcoreParams)
+        },
         tvUrl = { id, season, episode ->
-            "https://player.videasy.net/tv/$id/$season/$episode"
+            withParams(
+                "https://player.videasy.net/tv/$id/$season/$episode",
+                vidcoreParams
+            )
         },
         allowedHosts = hosts("player.videasy.net", "videasy.net", "videasy.to", "api.videasy.net")
     )
@@ -90,9 +129,14 @@ object StreamSources {
     val VIDSRC = StreamSource(
         id = "vidsrc",
         displayName = "VidSrc",
-        movieUrl = { id -> "https://vidsrc.me/embed/movie?tmdb=$id" },
+        movieUrl = { id ->
+            withParams("https://vidsrc.me/embed/movie?tmdb=$id", vidsrcParams)
+        },
         tvUrl = { id, season, episode ->
-            "https://vidsrc.me/embed/tv?tmdb=$id&season=$season&episode=$episode"
+            withParams(
+                "https://vidsrc.me/embed/tv?tmdb=$id&season=$season&episode=$episode",
+                vidsrcParams
+            )
         },
         allowedHosts = hosts("vidsrc.me", "vidsrc.net", "vidsrc.xyz", "vidsrc.rip", "vidsrc.cc")
     )
@@ -100,9 +144,14 @@ object StreamSources {
     val VIDSRC_TO = StreamSource(
         id = "vidsrc_to",
         displayName = "VidSrc.to",
-        movieUrl = { id -> "https://vidsrc.to/embed/movie/$id" },
+        movieUrl = { id ->
+            withParams("https://vidsrc.to/embed/movie/$id", vidsrcParams)
+        },
         tvUrl = { id, season, episode ->
-            "https://vidsrc.to/embed/tv/$id/$season/$episode"
+            withParams(
+                "https://vidsrc.to/embed/tv/$id/$season/$episode",
+                vidsrcParams
+            )
         },
         allowedHosts = hosts("vidsrc.to", "vidsrc.cc", "vidsrc.me")
     )
@@ -110,9 +159,14 @@ object StreamSources {
     val VIDFAST = StreamSource(
         id = "vidfast",
         displayName = "VidFast",
-        movieUrl = { id -> "https://vidfast.pro/movie/$id?autoPlay=true" },
+        movieUrl = { id ->
+            withParams("https://vidfast.pro/movie/$id?autoPlay=true", vidfastExtra)
+        },
         tvUrl = { id, season, episode ->
-            "https://vidfast.pro/tv/$id/$season/$episode?autoPlay=true"
+            withParams(
+                "https://vidfast.pro/tv/$id/$season/$episode?autoPlay=true",
+                vidfastExtra
+            )
         },
         allowedHosts = hosts(
             "vidfast.pro",
@@ -174,6 +228,10 @@ object StreamSources {
 
     fun displayLabel(index: Int): String =
         codenames.getOrElse(index) { "Server ${index + 1}" }
+
+    /** Maps a codename label back to the underlying provider id (e.g. Nova -> vidzee). */
+    fun providerIdForIndex(index: Int): String? =
+        all.getOrNull(index)?.id
 
     private fun hosts(vararg domains: String): Set<String> = domains.toSet()
 }
