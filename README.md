@@ -27,7 +27,7 @@ Browse metadata from TMDB & OMDB, build a local library, and play through embed 
 
 <br />
 
-[**Clone**](https://github.com/bravian1/kino.git) · [**Install (ADB)**](docs/INSTALL.md) · [**Contributing**](CONTRIBUTING.md) · [**License**](LICENSE)
+[**Clone**](https://github.com/bravian1/kino.git) · [**Install**](docs/INSTALL.md) · [**Contributing**](CONTRIBUTING.md) · [**License**](LICENSE)
 
 </div>
 
@@ -62,14 +62,15 @@ Browse metadata from TMDB & OMDB, build a local library, and play through embed 
 
 ## Screenshots
 
-_Add screenshots via PR — place them in `docs/images/` and link them here._
-
-<!-- Example:
 <p align="center">
-  <img src="docs/images/home-phone.png" width="240" alt="Home" />
-  <img src="docs/images/detail-tv.png" width="480" alt="TV detail" />
+  <img src="1.jpeg" width="260" alt="Home — hero carousel, trending, and popular shelves" />
+  <img src="2.jpeg" width="260" alt="Detail — cinematic layout with play, library, and episodes" />
+  <img src="3.jpeg" width="260" alt="Player — immersive fullscreen with Nova source" />
 </p>
--->
+
+<p align="center">
+  <sub>Home · Detail · Player</sub>
+</p>
 
 ---
 
@@ -118,15 +119,17 @@ Install on a connected device:
 
 ## Installing on a device
 
-Kino is **sideloaded** (not on Play Store). Full guide:
+Kino is **sideloaded** (not on Play Store). Full guide: **[docs/INSTALL.md](docs/INSTALL.md)**
 
-📖 **[Install via USB or Wi‑Fi (ADB)](docs/INSTALL.md)** — phones, tablets, and Android TV
+**Easiest:** copy `app-release.apk` to your phone — USB cable, **Xender**, ShareIt, Drive, Telegram, or any method you normally use — then tap the file and install. Enable **Install unknown apps** for your file manager if prompted.
+
+**Or use ADB** from a computer (great for Android TV and dev workflows):
 
 ```bash
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Enable **Developer options → USB debugging** (and **Wireless debugging** on Android 11+ for Wi‑Fi).
+For ADB, enable **Developer options → USB debugging** (and **Wireless debugging** on Android 11+ for Wi‑Fi).
 
 ---
 
