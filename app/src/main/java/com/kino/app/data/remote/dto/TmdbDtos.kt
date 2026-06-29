@@ -56,6 +56,20 @@ data class TmdbExternalIdsDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class TmdbVideoDto(
+    val key: String,
+    val site: String,
+    val type: String,
+    val official: Boolean = false,
+    val size: Int? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbVideosResponseDto(
+    val results: List<TmdbVideoDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
 data class TmdbMovieDetailDto(
     val id: Int,
     val title: String,
@@ -67,7 +81,8 @@ data class TmdbMovieDetailDto(
     @Json(name = "vote_average") val voteAverage: Double = 0.0,
     val genres: List<TmdbGenreDto> = emptyList(),
     val credits: TmdbCreditsDto? = null,
-    @Json(name = "external_ids") val externalIds: TmdbExternalIdsDto? = null
+    @Json(name = "external_ids") val externalIds: TmdbExternalIdsDto? = null,
+    val videos: TmdbVideosResponseDto? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -84,7 +99,8 @@ data class TmdbTvDetailDto(
     @Json(name = "external_ids") val externalIds: TmdbExternalIdsDto? = null,
     @Json(name = "number_of_seasons") val numberOfSeasons: Int? = null,
     @Json(name = "number_of_episodes") val numberOfEpisodes: Int? = null,
-    val seasons: List<TmdbSeasonDto> = emptyList()
+    val seasons: List<TmdbSeasonDto> = emptyList(),
+    val videos: TmdbVideosResponseDto? = null
 )
 
 @JsonClass(generateAdapter = true)
