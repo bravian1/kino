@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -54,8 +55,9 @@ import com.kino.app.ui.components.RatingBadge
 import com.kino.app.ui.theme.KinoAccent
 import com.kino.app.ui.theme.KinoBackground
 import com.kino.app.ui.theme.KinoGlass
-import com.kino.app.ui.theme.KinoSurfaceElevated
 import com.kino.app.ui.theme.KinoTextSecondary
+import com.kino.app.core.rememberUseCinematicDetail
+import com.kino.app.core.openYouTubeTrailer
 
 @Composable
 fun DetailScreen(
@@ -67,6 +69,8 @@ fun DetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val isInWatchlist by viewModel.isInWatchlist.collectAsState()
     val isWatched by viewModel.isWatched.collectAsState()
+    val useCinematicLayout = rememberUseCinematicDetail()
+    val context = LocalContext.current
 
     Crossfade(
         targetState = uiState,
@@ -83,6 +87,30 @@ fun DetailScreen(
             )
             state.detail != null -> {
                 val detail = state.detail!!
+                if (useCinematicLayout) {
+                    CinematicDetailLayout(
+                        detail = detail,
+                        state = state,
+                        isInWatchlist = isInWatchlist,
+                        isWatched = isWatched,
+                        onBack = onBack,
+                        onPlay = { season, episode ->
+                            if (detail.mediaType == MediaType.TV) {
+                                onPlay(detail.mediaType, detail.id, season, episode)
+                            } else {
+                                onPlay(detail.mediaType, detail.id, 1, 1)
+                            }
+                        },
+                        onToggleWatchlist = viewModel::toggleWatchlist,
+                        onToggleWatched = viewModel::toggleWatched,
+                        onSelectSeason = viewModel::selectSeason,
+                        onPreviousSeason = viewModel::previousSeason,
+                        onNextSeason = viewModel::nextSeason,
+                        canGoToPreviousSeason = viewModel.canGoToPreviousSeason(),
+                        canGoToNextSeason = viewModel.canGoToNextSeason(),
+                        modifier = modifier
+                    )
+                } else {
                 Box(modifier = Modifier.fillMaxSize().background(KinoBackground)) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -193,6 +221,13 @@ fun DetailScreen(
                                         onClick = viewModel::toggleWatched,
                                         primary = false
                                     )
+                                    detail.trailerYouTubeKey?.let { key ->
+                                        ActionChip(
+                                            text = stringResource(R.string.trailer),
+                                            onClick = { openYouTubeTrailer(context, key) },
+                                            primary = false
+                                        )
+                                    }
                                 }
                           }
                             }
@@ -241,9 +276,7 @@ fun DetailScreen(
                                         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                                             EpisodeRow(
                                                 episode = ep,
-                                                expanded = ep.episodeNumber == state.selectedEpisode,
-                                                onClick = { viewModel.selectEpisode(ep.episodeNumber) },
-                                                onPlay = {
+                                                onClick = {
                                                     onPlay(
                                                         detail.mediaType,
                                                         detail.id,
@@ -318,6 +351,7 @@ fun DetailScreen(
                         )
                     }
                 }
+                }
             }
         }
     }
@@ -326,19 +360,17 @@ fun DetailScreen(
 @Composable
 private fun EpisodeRow(
     episode: EpisodeDetail,
-    expanded: Boolean,
-    onClick: () -> Unit,
-    onPlay: () -> Unit
+    onClick: () -> Unit
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (expanded) KinoSurfaceElevated else KinoGlass)
+            .background(KinoGlass)
             .clickable(onClick = onClick)
-            .padding(12.dp)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .width(132.dp)
@@ -386,19 +418,5 @@ private fun EpisodeRow(
                     color = KinoTextSecondary
                 )
             }
-        }
-        if (expanded) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = episode.overview.ifBlank { stringResource(R.string.no_overview) },
-                style = MaterialTheme.typography.bodyMedium,
-                color = KinoTextSecondary
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            ActionChip(
-                text = stringResource(R.string.play),
-                onClick = onPlay
-            )
-        }
     }
 }
