@@ -20,7 +20,7 @@ Thanks for your interest in helping. Kino is open source under the [MIT License]
 1. **Fork** the repository and **clone** your fork:
 
 ```bash
-git clone <repository-url> kino
+git clone https://github.com/bravian1/kino.git kino
 cd kino
 ```
 
@@ -109,4 +109,4 @@ Be respectful and constructive in issues and reviews. Harassment or spam will no
 
 ## Questions
 
-Open an issue in the project repository for bugs and feature discussion. For install help, see [docs/INSTALL.md](docs/INSTALL.md).
+Open an issue on [GitHub](https://github.com/bravian1/kino/issues) for bugs and feature discussion. For install help, see [docs/INSTALL.md](docs/INSTALL.md).
