@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Rich Dark Background -->
+    <path
+        android:fillColor="#FF0A0A0C"
+        android:pathData="M0,0h320v180h-320z" />
+
+    <!-- Ambient background light/gradient glow -->
+    <path
+        android:pathData="M 90,90 M 10,90 A 80,80 0 1,1 170,90 A 80,80 0 1,1 10,90">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="90"
+                android:centerY="90"
+                android:gradientRadius="100">
+                <item android:color="#2600C6FF" android:offset="0.0"/>
+                <item android:color="#00000000" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Logo Branding Group (scaled and shifted left) -->
+    <group
+        android:name="branding_logo"
+        android:scaleX="0.32"
+        android:scaleY="0.32"
+        android:translateX="15"
+        android:translateY="8">
+
+        <!-- Left Stem -->
+        <path
+            android:pathData="M 160,130 L 160,382"
+            android:strokeWidth="40"
+            android:strokeLineCap="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="160"
+                    android:startY="130"
+                    android:endX="160"
+                    android:endY="382">
+                    <item android:color="#FF00C6FF" android:offset="0.0"/>
+                    <item android:color="#FF0072FF" android:offset="1.0"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Upper Arm -->
+        <path
+            android:pathData="M 160,256 L 320,130"
+            android:strokeWidth="40"
+            android:strokeLineCap="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="160"
+                    android:startY="256"
+                    android:endX="320"
+                    android:endY="130">
+                    <item android:color="#FF0072FF" android:offset="0.0"/>
+                    <item android:color="#FF00C6FF" android:offset="1.0"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Lower Arm -->
+        <path
+            android:pathData="M 160,256 L 320,382"
+            android:strokeWidth="40"
+            android:strokeLineCap="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="160"
+                    android:startY="256"
+                    android:endX="320"
+                    android:endY="382">
+                    <item android:color="#FF0072FF" android:offset="0.0"/>
+                    <item android:color="#FF00C6FF" android:offset="1.0"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Glowing Play Triangle -->
+        <path
+            android:pathData="M 335,196 C 335,190 342,186 347,189 L 433,249 C 438,252 438,260 433,263 L 347,323 C 342,326 335,322 335,316 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="335"
+                    android:startY="186"
+                    android:endX="435"
+                    android:endY="323">
+                    <item android:color="#FFFFFFFF" android:offset="0.0"/>
+                    <item android:color="#FFA1C4FD" android:offset="1.0"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Typography "Kino" -->
+    <group
+        android:name="typography_kino"
+        android:translateX="138"
+        android:translateY="72">
+
+        <!-- Letter 'K' -->
+        <path
+            android:pathData="M 10,4 L 10,34"
+            android:strokeColor="#FF0A84FF"
+            android:strokeWidth="5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M 24,4 L 11,17"
+            android:strokeColor="#FF0A84FF"
+            android:strokeWidth="5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M 12,16 L 24,34"
+            android:strokeColor="#FF0A84FF"
+            android:strokeWidth="5"
+            android:strokeLineCap="round" />
+
+        <!-- Letter 'i' -->
+        <path
+            android:pathData="M 34,12 L 34,34 M 34,6 L 34,7"
+            android:strokeColor="#FFF5F5F7"
+            android:strokeWidth="4"
+            android:strokeLineCap="round" />
+
+        <!-- Letter 'n' -->
+        <path
+            android:pathData="M 44,12 L 44,34 M 44,18 C 44,13 54,13 54,18 L 54,34"
+            android:strokeColor="#FFF5F5F7"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <!-- Letter 'o' -->
+        <path
+            android:pathData="M 74,23 C 74,16 80,12 86,12 C 92,12 98,16 98,23 C 98,30 92,34 86,34 C 80,34 74,30 74,23 Z"
+            android:strokeColor="#FFF5F5F7"
+            android:strokeWidth="4"
+            android:strokeLineCap="round" />
+    </group>
+
+</vector>
