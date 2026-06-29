@@ -41,13 +41,13 @@ interface TmdbService {
     @GET("movie/{id}")
     suspend fun getMovieDetail(
         @Path("id") id: Int,
-        @Query("append_to_response") append: String = "credits,external_ids"
+        @Query("append_to_response") append: String = "credits,external_ids,videos"
     ): TmdbMovieDetailDto
 
     @GET("tv/{id}")
     suspend fun getTvDetail(
         @Path("id") id: Int,
-        @Query("append_to_response") append: String = "credits,external_ids"
+        @Query("append_to_response") append: String = "credits,external_ids,videos"
     ): TmdbTvDetailDto
 
     @GET("tv/{id}/season/{season_number}")
