@@ -43,7 +43,8 @@ data class MediaDetail(
     val imdbId: String?,
     val numberOfSeasons: Int? = null,
     val numberOfEpisodes: Int? = null,
-    val seasons: List<SeasonInfo> = emptyList()
+    val seasons: List<SeasonInfo> = emptyList(),
+    val trailerYouTubeKey: String? = null
 )
 
 data class SeasonInfo(
