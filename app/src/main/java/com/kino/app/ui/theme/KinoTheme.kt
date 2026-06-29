@@ -1,7 +1,17 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.kino.app.ui.theme
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -25,6 +35,7 @@ object KinoDimens {
     val posterHeightTv = 240.dp
     val shelfSpacing = 28.dp
     val cardCorner = 12.dp
+    val cardCornerExpressive = 20.dp
     val heroHeightPhone = 320.dp
     val heroHeightTv = 480.dp
     val topBarHeight = 56.dp
@@ -92,3 +103,55 @@ val KinoTypography = androidx.compose.material3.Typography(
         color = KinoTextPrimary
     )
 )
+
+private val KinoColorScheme = darkColorScheme(
+    background = KinoBackground,
+    surface = KinoSurface,
+    surfaceContainer = KinoSurfaceElevated,
+    primary = KinoAccent,
+    onPrimary = KinoBackground,
+    onBackground = KinoTextPrimary,
+    onSurface = KinoTextPrimary,
+    onSurfaceVariant = KinoTextSecondary
+)
+
+private val KinoShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(KinoDimens.cardCorner),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp)
+)
+
+private val KinoExpressiveShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(KinoDimens.cardCornerExpressive),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+    largeIncreased = RoundedCornerShape(28.dp),
+    extraLargeIncreased = RoundedCornerShape(32.dp)
+)
+
+@Composable
+fun KinoAppTheme(
+    isTv: Boolean,
+    content: @Composable () -> Unit
+) {
+    if (isTv) {
+        MaterialTheme(
+            colorScheme = KinoColorScheme,
+            typography = KinoTypography,
+            shapes = KinoShapes,
+            content = content
+        )
+    } else {
+        MaterialExpressiveTheme(
+            colorScheme = KinoColorScheme,
+            motionScheme = MotionScheme.expressive(),
+            typography = KinoTypography,
+            shapes = KinoExpressiveShapes,
+            content = content
+        )
+    }
+}
