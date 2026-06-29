@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -25,8 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.kino.app.core.LayoutProfile
+import com.kino.app.core.rememberLayoutProfile
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
+import com.kino.app.core.KinoPrefs
 import androidx.core.net.toUri
 import com.kino.app.R
 import com.kino.app.ui.theme.KinoAccent
@@ -40,7 +42,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kino.app.core.MediaType
-import com.kino.app.core.isTvDevice
 import com.kino.app.ui.browse.BrowseScreen
 import com.kino.app.ui.components.GlassTopBar
 import com.kino.app.ui.detail.DetailScreen
@@ -49,8 +50,8 @@ import com.kino.app.ui.navigation.MainTab
 import com.kino.app.ui.navigation.Screen
 import com.kino.app.ui.player.PlayerScreen
 import com.kino.app.ui.search.SearchScreen
+import com.kino.app.ui.theme.KinoAppTheme
 import com.kino.app.ui.theme.KinoBackground
-import com.kino.app.ui.theme.KinoTypography
 import com.kino.app.ui.watchlist.WatchlistScreen
 
 @Composable
@@ -59,13 +60,12 @@ fun KinoApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val isTv = remember { context.isTvDevice() }
+    val layoutProfile = rememberLayoutProfile()
+    val isTv = layoutProfile == LayoutProfile.Tv
 
-    val prefs = remember {
-        context.getSharedPreferences("kino_prefs", android.content.Context.MODE_PRIVATE)
-    }
+    val prefs = remember { KinoPrefs.prefs(context) }
     var showAdGuardNotice by remember {
-        mutableStateOf(!prefs.getBoolean("adblock_notice_seen", false))
+        mutableStateOf(!prefs.getBoolean(KinoPrefs.ADBLOCK_NOTICE_SEEN, false))
     }
 
     val showTopBar = currentRoute in setOf(
@@ -85,13 +85,7 @@ fun KinoApp() {
     }
     val selectedTabIndex = MainTab.fromRoute(currentRoute).index
 
-    MaterialTheme(
-        typography = KinoTypography,
-        colorScheme = androidx.compose.material3.darkColorScheme(
-            background = KinoBackground,
-            surface = KinoBackground
-        )
-    ) {
+    KinoAppTheme(isTv = isTv) {
         androidx.compose.material3.Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = KinoBackground,
@@ -256,7 +250,7 @@ fun KinoApp() {
         if (showAdGuardNotice) {
             AdGuardNoticeDialog(
                 onSetup = {
-                    prefs.edit { putBoolean("adblock_notice_seen", true) }
+                    prefs.edit { putBoolean(KinoPrefs.ADBLOCK_NOTICE_SEEN, true) }
                     showAdGuardNotice = false
                     runCatching {
                         context.startActivity(
@@ -268,7 +262,7 @@ fun KinoApp() {
                     }
                 },
                 onDismiss = {
-                    prefs.edit { putBoolean("adblock_notice_seen", true) }
+                    prefs.edit { putBoolean(KinoPrefs.ADBLOCK_NOTICE_SEEN, true) }
                     showAdGuardNotice = false
                 }
             )
