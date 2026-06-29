@@ -176,11 +176,17 @@ fun HeroCarousel(
     items: List<MediaItem>,
     onItemClick: (MediaItem) -> Unit,
     onPlay: (MediaItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    height: Dp? = null
 ) {
     if (items.isEmpty()) return
     val slides = remember(items) { items.take(7) }
     val pagerState = rememberPagerState(pageCount = { slides.size })
+    val carouselModifier = if (height != null) {
+        modifier.fillMaxWidth().height(height)
+    } else {
+        modifier.fillMaxWidth()
+    }
 
     // Auto-advance unless the user is actively swiping.
     LaunchedEffect(pagerState, slides.size) {
@@ -193,12 +199,16 @@ fun HeroCarousel(
         }
     }
 
-    Box(modifier = modifier.fillMaxWidth()) {
-        HorizontalPager(state = pagerState) { page ->
+    Box(modifier = carouselModifier) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = if (height != null) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
+        ) { page ->
             HeroSlide(
                 item = slides[page],
                 onClick = { onItemClick(slides[page]) },
-                onPlay = { onPlay(slides[page]) }
+                onPlay = { onPlay(slides[page]) },
+                fillParent = height != null
             )
         }
 
@@ -229,12 +239,19 @@ fun HeroCarousel(
 private fun HeroSlide(
     item: MediaItem,
     onClick: () -> Unit,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    fillParent: Boolean = false
 ) {
-    Box(
-        modifier = Modifier
+    val slideModifier = if (fillParent) {
+        Modifier.fillMaxSize()
+    } else {
+        Modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
+    }
+
+    Box(
+        modifier = slideModifier
             .clickable(onClick = onClick)
     ) {
         AsyncImage(

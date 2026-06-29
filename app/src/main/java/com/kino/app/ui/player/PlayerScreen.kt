@@ -88,6 +88,7 @@ private enum class PlayerStatus { LOADING, PLAYING, ALL_FAILED }
 private const val LOAD_TIMEOUT_MS = 15_000L
 private const val IMMERSE_DELAY_MS = 4_000L
 private const val CONTROLS_AUTO_HIDE_MS = 5_000L
+private const val REMOTE_SEEK_SECONDS = 10
 
 /** Bridges Activity PiP/leave callbacks to the active player composable. */
 object PipController {
@@ -108,6 +109,133 @@ private fun enterPip(activity: android.app.Activity?) {
         activity.enterPictureInPictureMode(params)
     }
 }
+
+private fun playerBootstrapScript(): String = """
+    (function() {
+      try {
+        document.documentElement.tabIndex = 0;
+        if (document.body) document.body.tabIndex = 0;
+        window.focus();
+
+        if (!window.__kinoVidZeeEventsInstalled) {
+          window.__kinoVidZeeEventsInstalled = true;
+          window.addEventListener('message', function(event) {
+            if (event.origin !== 'https://player.vidzee.wtf') return;
+            if (!event.data || (event.data.type !== 'PLAYER_EVENT' && event.data.type !== 'MEDIA_DATA')) return;
+
+            try {
+              localStorage.setItem('kino:lastVidZeeEvent', JSON.stringify(event.data));
+            } catch (_) {}
+          });
+        }
+      } catch (_) {}
+    })();
+""".trimIndent()
+
+private fun playerCommandScript(command: String): String = """
+    (function() {
+      const command = "$command";
+      const seekSeconds = $REMOTE_SEEK_SECONDS;
+
+      function findVideo(root) {
+        if (!root) return null;
+        try {
+          const videos = Array.from(root.querySelectorAll ? root.querySelectorAll('video') : []);
+          const playable = videos.find(function(video) {
+            return video.readyState > 0 || Number.isFinite(video.duration);
+          });
+          if (playable) return playable;
+
+          const nodes = Array.from(root.querySelectorAll ? root.querySelectorAll('*') : []);
+          for (const node of nodes) {
+            if (node.shadowRoot) {
+              const shadowVideo = findVideo(node.shadowRoot);
+              if (shadowVideo) return shadowVideo;
+            }
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function controlVideo(video) {
+        try {
+          if (command === 'toggle') {
+            if (video.paused) {
+              const promise = video.play();
+              if (promise && promise.catch) promise.catch(function() {});
+            } else {
+              video.pause();
+            }
+            return true;
+          }
+          if (command === 'play') {
+            const promise = video.play();
+            if (promise && promise.catch) promise.catch(function() {});
+            return true;
+          }
+          if (command === 'pause') {
+            video.pause();
+            return true;
+          }
+          if (command === 'seekBack') {
+            video.currentTime = Math.max(0, (video.currentTime || 0) - seekSeconds);
+            return true;
+          }
+          if (command === 'seekForward') {
+            const duration = Number.isFinite(video.duration) ? video.duration : Infinity;
+            video.currentTime = Math.min(duration, (video.currentTime || 0) + seekSeconds);
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      function dispatchKeyboardFallback() {
+        let key = ' ';
+        let code = 'Space';
+        let keyCode = 32;
+
+        if (command === 'seekBack') {
+          key = 'ArrowLeft';
+          code = 'ArrowLeft';
+          keyCode = 37;
+        } else if (command === 'seekForward') {
+          key = 'ArrowRight';
+          code = 'ArrowRight';
+          keyCode = 39;
+        } else if (command === 'play') {
+          key = 'k';
+          code = 'KeyK';
+          keyCode = 75;
+        } else if (command === 'pause') {
+          key = 'k';
+          code = 'KeyK';
+          keyCode = 75;
+        }
+
+        const options = {
+          key: key,
+          code: code,
+          keyCode: keyCode,
+          which: keyCode,
+          bubbles: true,
+          cancelable: true
+        };
+        const targets = [document.activeElement, document.body, document, window].filter(Boolean);
+        targets.forEach(function(target) {
+          try {
+            target.dispatchEvent(new KeyboardEvent('keydown', options));
+            target.dispatchEvent(new KeyboardEvent('keyup', options));
+          } catch (_) {}
+        });
+        return true;
+      }
+
+      const video = findVideo(document);
+      if (video && controlVideo(video)) return true;
+      return dispatchKeyboardFallback();
+    })();
+""".trimIndent()
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -204,6 +332,7 @@ fun PlayerScreen(
     val onRevealControls = rememberUpdatedState { showControls = true }
     val playerStatusState = rememberUpdatedState(status)
     val showControlsState = rememberUpdatedState(showControls)
+    val menuExpandedState = rememberUpdatedState(menuExpanded)
 
     DisposableEffect(pipSupported) {
         val activity = context.findActivity()
@@ -266,6 +395,55 @@ fun PlayerScreen(
             isFocusable = true
             isFocusableInTouchMode = true
 
+            fun runPlayerCommand(command: String): Boolean {
+                if (playerStatusState.value != PlayerStatus.PLAYING || menuExpandedState.value) {
+                    return false
+                }
+                onRevealControls.value()
+                evaluateJavascript(playerCommandScript(command), null)
+                return true
+            }
+
+            fun handleRemoteKey(keyCode: Int, event: KeyEvent): Boolean {
+                val command = when (keyCode) {
+                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                    KeyEvent.KEYCODE_HEADSETHOOK,
+                    KeyEvent.KEYCODE_SPACE,
+                    KeyEvent.KEYCODE_BUTTON_A,
+                    KeyEvent.KEYCODE_DPAD_CENTER,
+                    KeyEvent.KEYCODE_ENTER -> "toggle"
+                    KeyEvent.KEYCODE_MEDIA_PLAY -> "play"
+                    KeyEvent.KEYCODE_MEDIA_PAUSE -> "pause"
+                    KeyEvent.KEYCODE_DPAD_LEFT,
+                    KeyEvent.KEYCODE_MEDIA_REWIND -> "seekBack"
+                    KeyEvent.KEYCODE_DPAD_RIGHT,
+                    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "seekForward"
+                    else -> null
+                }
+
+                if (command != null) {
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        return runPlayerCommand(command)
+                    }
+                    return event.action == KeyEvent.ACTION_UP &&
+                        playerStatusState.value == PlayerStatus.PLAYING &&
+                        !menuExpandedState.value
+                }
+
+                if (event.action == KeyEvent.ACTION_DOWN &&
+                    playerStatusState.value == PlayerStatus.PLAYING
+                ) {
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_DPAD_UP -> {
+                            onRevealControls.value()
+                            return true
+                        }
+                    }
+                }
+
+                return false
+            }
+
             setOnTouchListener { _, event ->
                 if (event.action == MotionEvent.ACTION_DOWN &&
                     playerStatusState.value == PlayerStatus.PLAYING
@@ -275,6 +453,8 @@ fun PlayerScreen(
                 false
             }
             setOnKeyListener { _, keyCode, event ->
+                if (handleRemoteKey(keyCode, event)) return@setOnKeyListener true
+
                 if (event.action == KeyEvent.ACTION_DOWN &&
                     !showControlsState.value &&
                     playerStatusState.value == PlayerStatus.PLAYING
@@ -295,6 +475,10 @@ fun PlayerScreen(
 
             webChromeClient = object : WebChromeClient() {
                 override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                    view?.isFocusable = true
+                    view?.isFocusableInTouchMode = true
+                    view?.setOnKeyListener { _, keyCode, event -> handleRemoteKey(keyCode, event) }
+                    view?.requestFocus()
                     customView = view
                     customViewCallback = callback
                 }
@@ -335,7 +519,10 @@ fun PlayerScreen(
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
-                    if (url != null && url != "about:blank") onPageOk.value()
+                    if (url != null && url != "about:blank") {
+                        view?.evaluateJavascript(playerBootstrapScript(), null)
+                        onPageOk.value()
+                    }
                 }
 
                 override fun onReceivedError(

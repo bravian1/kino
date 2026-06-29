@@ -8,10 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kino.app.R
+import com.kino.app.core.LayoutProfile
+import com.kino.app.core.rememberLayoutProfile
 import com.kino.app.domain.model.MediaItem
 import com.kino.app.ui.components.ContentShelf
 import com.kino.app.ui.components.ErrorState
@@ -27,6 +30,13 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val layoutProfile = rememberLayoutProfile()
+    val configuration = LocalConfiguration.current
+    val tvHeroHeight = if (layoutProfile == LayoutProfile.Tv) {
+        (configuration.screenHeightDp * 0.62f).dp
+    } else {
+        null
+    }
 
     androidx.compose.animation.Crossfade(
         targetState = uiState,
@@ -47,7 +57,8 @@ fun HomeScreen(
                         HeroCarousel(
                             items = state.trending,
                             onItemClick = onMediaClick,
-                            onPlay = onPlay
+                            onPlay = onPlay,
+                            height = tvHeroHeight
                         )
                     }
                     item { Spacer(modifier = Modifier.height(KinoDimens.shelfSpacing)) }

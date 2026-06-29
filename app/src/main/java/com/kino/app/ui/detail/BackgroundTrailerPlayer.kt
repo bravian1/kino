@@ -108,7 +108,10 @@ private fun BackgroundTrailerPlayer(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val html = remember(videoKey, muted) { buildYoutubeBackgroundHtml(videoKey, muted) }
+    val baseUrl = remember { "https://${context.packageName}/" }
+    val html = remember(videoKey, muted, baseUrl) {
+        buildYoutubeBackgroundHtml(videoKey, muted, baseUrl)
+    }
 
     val webView = remember(videoKey) {
         WebView(context).apply {
@@ -148,7 +151,7 @@ private fun BackgroundTrailerPlayer(
 
     LaunchedEffect(html) {
         webView.loadDataWithBaseURL(
-            "https://www.youtube.com",
+            baseUrl,
             html,
             "text/html",
             "UTF-8",
@@ -162,13 +165,15 @@ private fun BackgroundTrailerPlayer(
     )
 }
 
-private fun buildYoutubeBackgroundHtml(videoKey: String, muted: Boolean): String {
+private fun buildYoutubeBackgroundHtml(videoKey: String, muted: Boolean, origin: String): String {
     val muteParam = if (muted) "1" else "0"
+    val encodedOrigin = java.net.URLEncoder.encode(origin.trimEnd('/'), "UTF-8")
     return """
         <!DOCTYPE html>
         <html>
         <head>
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <meta name="referrer" content="strict-origin-when-cross-origin">
             <style>
                 html, body {
                     margin: 0;
@@ -198,7 +203,7 @@ private fun buildYoutubeBackgroundHtml(videoKey: String, muted: Boolean): String
         <body>
             <div class="frame-wrap">
                 <iframe
-                    src="https://www.youtube.com/embed/$videoKey?autoplay=1&mute=$muteParam&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=$videoKey&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1"
+                    src="https://www.youtube.com/embed/$videoKey?autoplay=1&mute=$muteParam&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=$videoKey&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&origin=$encodedOrigin"
                     allow="autoplay; encrypted-media; picture-in-picture"
                     referrerpolicy="strict-origin-when-cross-origin">
                 </iframe>
