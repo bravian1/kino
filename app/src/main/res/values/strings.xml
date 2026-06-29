@@ -31,6 +31,7 @@
     <string name="video_server">Server</string>
     <string name="switch_server">Switch server</string>
     <string name="picture_in_picture">Picture in picture</string>
+    <string name="pip_auto_home">Auto PiP on Home</string>
     <string name="trying_server">Trying %1$s…</string>
     <string name="all_servers_failed">Couldn\'t load this title on any server. Try again later.</string>
     <string name="select_season">Season</string>
@@ -40,4 +41,12 @@
     <string name="adblock_message">Kino streams from third-party sources that can show ads and pop-ups. For a cleaner, safer experience we recommend setting up a system-wide ad blocker like AdGuard.</string>
     <string name="adblock_setup">Set up AdGuard</string>
     <string name="adblock_later">Maybe later</string>
+    <string name="more_information">More Information</string>
+    <string name="previous">Prev</string>
+    <string name="next">Next</string>
+    <string name="season_label">Season %1$d</string>
+    <string name="runtime_minutes">%1$d Min</string>
+    <string name="season_count">%1$d seasons</string>
+    <string name="trailer">Trailer</string>
+    <string name="no_trailer">No trailer available</string>
 </resources>
