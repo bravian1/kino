@@ -6,6 +6,8 @@ import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Build
 import android.util.Rational
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
@@ -16,6 +18,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,11 +63,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.kino.app.R
 import com.kino.app.core.AdBlocker
+import com.kino.app.core.KinoPrefs
 import com.kino.app.core.MediaType
 import com.kino.app.core.StreamSource
 import com.kino.app.core.StreamSources
@@ -79,6 +86,8 @@ import kotlinx.coroutines.delay
 private enum class PlayerStatus { LOADING, PLAYING, ALL_FAILED }
 
 private const val LOAD_TIMEOUT_MS = 15_000L
+private const val IMMERSE_DELAY_MS = 4_000L
+private const val CONTROLS_AUTO_HIDE_MS = 5_000L
 
 /** Bridges Activity PiP/leave callbacks to the active player composable. */
 object PipController {
@@ -125,6 +134,11 @@ fun PlayerScreen(
     var attempt by remember { mutableIntStateOf(0) }
     var menuExpanded by remember { mutableStateOf(false) }
     var isInPipMode by remember { mutableStateOf(false) }
+    var showControls by remember { mutableStateOf(true) }
+    val prefs = remember { KinoPrefs.prefs(context) }
+    var autoPipOnHome by remember {
+        mutableStateOf(KinoPrefs.isAutoPipOnHomeEnabled(context))
+    }
     val pipSupported = remember {
         !isTv && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             context.packageManager.hasSystemFeature(
@@ -140,44 +154,38 @@ fun PlayerScreen(
         }
     }
 
-    // --- Landscape + immersive fullscreen on phones (TV is already landscape) ---
-    DisposableEffect(isTv) {
+    // --- Immersive fullscreen on phones and TV ---
+    DisposableEffect(Unit) {
         val activity = context.findActivity()
         val window = activity?.window
         val previousOrientation = activity?.requestedOrientation
-        if (!isTv && activity != null && window != null) {
+        if (!isTv && activity != null) {
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+        if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
             val controller = WindowInsetsControllerCompat(window, window.decorView)
             controller.hide(WindowInsetsCompat.Type.systemBars())
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
-        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
-            if (!isTv && activity != null && window != null) {
+            if (!isTv && activity != null) {
                 activity.requestedOrientation =
                     previousOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+            if (window != null) {
                 WindowCompat.setDecorFitsSystemWindows(window, true)
                 WindowInsetsControllerCompat(window, window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
-            window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 
-    // Picture-in-Picture (phones only): track mode + auto-enter when leaving the app.
-    DisposableEffect(pipSupported) {
-        val activity = context.findActivity()
-        if (pipSupported && activity != null) {
-            PipController.onUserLeave = { enterPip(activity) }
-            PipController.onPipChanged = { inPip -> isInPipMode = inPip }
-        }
-        onDispose {
-            PipController.onUserLeave = null
-            PipController.onPipChanged = null
-        }
-    }
+    // Picture-in-Picture (phones only): track mode + auto-enter when leaving the app while playing.
+    val autoPipOnHomeState = rememberUpdatedState(autoPipOnHome)
 
     // Latest-value holder so the once-created WebView clients always call current logic.
     val onMainFrameFailure = rememberUpdatedState {
@@ -192,6 +200,47 @@ fun PlayerScreen(
     }
     val onPageOk = rememberUpdatedState {
         if (status == PlayerStatus.LOADING) status = PlayerStatus.PLAYING
+    }
+    val onRevealControls = rememberUpdatedState { showControls = true }
+    val playerStatusState = rememberUpdatedState(status)
+    val showControlsState = rememberUpdatedState(showControls)
+
+    DisposableEffect(pipSupported) {
+        val activity = context.findActivity()
+        if (pipSupported && activity != null) {
+            PipController.onUserLeave = {
+                if (autoPipOnHomeState.value &&
+                    playerStatusState.value == PlayerStatus.PLAYING
+                ) {
+                    enterPip(activity)
+                }
+            }
+            PipController.onPipChanged = { inPip -> isInPipMode = inPip }
+        }
+        onDispose {
+            PipController.onUserLeave = null
+            PipController.onPipChanged = null
+        }
+    }
+
+    LaunchedEffect(status, menuExpanded) {
+        if (status == PlayerStatus.PLAYING && !menuExpanded) {
+            delay(IMMERSE_DELAY_MS)
+            if (status == PlayerStatus.PLAYING && !menuExpanded) {
+                showControls = false
+            }
+        } else if (status != PlayerStatus.PLAYING) {
+            showControls = true
+        }
+    }
+
+    LaunchedEffect(showControls, menuExpanded, status) {
+        if (showControls && status == PlayerStatus.PLAYING && !menuExpanded) {
+            delay(CONTROLS_AUTO_HIDE_MS)
+            if (status == PlayerStatus.PLAYING && !menuExpanded) {
+                showControls = false
+            }
+        }
     }
 
     var customView by remember { mutableStateOf<View?>(null) }
@@ -216,6 +265,33 @@ fun PlayerScreen(
             setBackgroundColor(Color.BLACK)
             isFocusable = true
             isFocusableInTouchMode = true
+
+            setOnTouchListener { _, event ->
+                if (event.action == MotionEvent.ACTION_DOWN &&
+                    playerStatusState.value == PlayerStatus.PLAYING
+                ) {
+                    onRevealControls.value()
+                }
+                false
+            }
+            setOnKeyListener { _, keyCode, event ->
+                if (event.action == KeyEvent.ACTION_DOWN &&
+                    !showControlsState.value &&
+                    playerStatusState.value == PlayerStatus.PLAYING
+                ) {
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_DPAD_CENTER,
+                        KeyEvent.KEYCODE_ENTER,
+                        KeyEvent.KEYCODE_DPAD_UP -> {
+                            onRevealControls.value()
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            }
 
             webChromeClient = object : WebChromeClient() {
                 override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
@@ -289,6 +365,12 @@ fun PlayerScreen(
         webView.loadUrl(embedUrl)
         delay(LOAD_TIMEOUT_MS)
         if (status == PlayerStatus.LOADING) onMainFrameFailure.value()
+    }
+
+    LaunchedEffect(status, showControls) {
+        if (status == PlayerStatus.PLAYING && !showControls) {
+            webView.requestFocus()
+        }
     }
 
     fun exitFullscreenVideo(): Boolean {
@@ -383,11 +465,15 @@ fun PlayerScreen(
             }
         }
 
-        // Controlled top overlay: back + (pip) + cloud (server) menu. Hidden in PiP.
-        if (!isInPipMode) {
+        // Auto-hiding top overlay: back + server menu. Hidden during immersive playback.
+        AnimatedVisibility(
+            visible = !isInPipMode && showControls,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopStart)
+        ) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(listOf(KinoScrim, androidx.compose.ui.graphics.Color.Transparent))
@@ -418,7 +504,10 @@ fun PlayerScreen(
                     }
                 }
                 Box {
-                    IconButton(onClick = { menuExpanded = true }) {
+                    IconButton(onClick = {
+                        showControls = true
+                        menuExpanded = true
+                    }) {
                         Icon(
                             Icons.Filled.Cloud,
                             contentDescription = stringResource(R.string.switch_server),
@@ -429,11 +518,17 @@ fun PlayerScreen(
                         expanded = menuExpanded,
                         sources = sources,
                         currentId = source.id,
+                        autoPipOnHome = autoPipOnHome,
+                        showAutoPipToggle = pipSupported,
                         onDismiss = { menuExpanded = false },
                         onSelect = { index ->
                             menuExpanded = false
                             failedCount = 0
                             if (index == activeIndex) attempt += 1 else activeIndex = index
+                        },
+                        onAutoPipToggle = { enabled ->
+                            autoPipOnHome = enabled
+                            prefs.edit { putBoolean(KinoPrefs.AUTO_PIP_ON_HOME, enabled) }
                         }
                     )
                 }
@@ -456,8 +551,11 @@ private fun ServerMenu(
     expanded: Boolean,
     sources: List<StreamSource>,
     currentId: String,
+    autoPipOnHome: Boolean,
+    showAutoPipToggle: Boolean,
     onDismiss: () -> Unit,
-    onSelect: (Int) -> Unit
+    onSelect: (Int) -> Unit,
+    onAutoPipToggle: (Boolean) -> Unit
 ) {
     DropdownMenu(
         expanded = expanded,
@@ -481,6 +579,24 @@ private fun ServerMenu(
                     }
                 },
                 onClick = { onSelect(index) }
+            )
+        }
+        if (showAutoPipToggle) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.pip_auto_home),
+                        color = KinoTextPrimary
+                    )
+                },
+                leadingIcon = {
+                    if (autoPipOnHome) {
+                        Icon(Icons.Filled.Check, contentDescription = null, tint = KinoAccent)
+                    } else {
+                        Spacer(modifier = Modifier.width(24.dp))
+                    }
+                },
+                onClick = { onAutoPipToggle(!autoPipOnHome) }
             )
         }
     }
